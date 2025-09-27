@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>Cari Jadwal Nikah (Debug Mode)</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background-color: #004d00;
+      color: #000;
+    }
+    .container {
+      max-width: 700px;
+      margin: 50px auto;
+      padding: 30px;
+      background-color: #a8e6a2;
+      border-radius: 10px;
+    }
+    .search-form {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    .search-form input[type="text"] {
+      flex: 1;
+      padding: 10px;
+      border: none;
+      border-radius: 5px;
+      background-color: #fff;
+      font-size: 16px;
+    }
+    .search-form button {
+      background-color: #004d00;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      padding: 10px 16px;
+      cursor: pointer;
+      font-size: 16px;
+    }
+    ul#results {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+    ul#results li {
+      background-color: #ffffffcc;
+      margin-bottom: 10px;
+      padding: 10px;
+      border-radius: 5px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>Cari Jadwal Nikah (Debug)</h2>
+    <div class="search-form">
+      <input
+        type="text"
+        id="search"
+        placeholder="Cari nama calon suami/istri..."
+        autocomplete="off"
+      />
+      <button id="searchBtn">🔍</button>
+    </div>
+    <ul id="results"></ul>
+  </div>
+
+  <script>
+    const sheetUrl =
+      "https://opensheet.elk.sh/1Zb3suSOir4wRk5zHN13mWUoNJnSja3xi4ymXHaq8K2M/data%20jadwal%20nikah";
+
+    async function fetchData() {
+      try {
+        const resp = await fetch(sheetUrl);
+        const data = await resp.json();
+        console.log("DEBUG: Data fetched:", data);
+        return data;
+      } catch (err) {
+        console.error("DEBUG: Gagal mengambil data:", err);
+        return [];
+      }
+    }
+
+    async function performSearch() {
+      let keyword = document.getElementById("search").value.toLowerCase().trim();
+      console.log("DEBUG: Keyword:", `"${keyword}"`);
+
+      if (!keyword) {
+        console.log("DEBUG: keyword kosong, keluar fungsi");
+        document.getElementById("results").innerHTML = "";
+        return;
+      }
+
+      const data = await fetchData();
+
+      if (!Array.isArray(data)) {
+        console.error("DEBUG: Data bukan array:", data);
+        document.getElementById("results").innerHTML =
+          "<li>Data fetch tidak valid</li>";
+        return;
+      }
+
+      const filtered = data.filter((row) => {
+        const suami = (row["Nama Calon Suami"] || "").toLowerCase().trim();
+        const istri = (row["Nama Calon Istri"] || "").toLowerCase().trim();
+        return suami.includes(keyword) || istri.includes(keyword);
+      });
+
+      console.log("DEBUG: Filtered data:", filtered);
+
+      const ul = document.getElementById("results");
+      ul.innerHTML = "";
+
+      if (filtered.length === 0) {
+        ul.innerHTML = "<li>Tidak ditemukan.</li>";
+      } else {
+        filtered.forEach((row) => {
+          const li = document.createElement("li");
+          li.innerHTML = `
+            <strong>${row["Tanggal"]} (${row["Hari"]} - ${row["Jam"]})</strong><br>
+            ${row["Nama Calon Suami"]} & ${row["Nama Calon Istri"]}<br>
+            <em>Lokasi:</em> ${row["Lokasi Akad"]}<br>
+            <em>Desa:</em> ${row["Desa"]}<br>
+            <em>Nama Wali:</em> ${row["Nama Wali"]}<br>
+            <em>Penghulu:</em> ${row["Penghulu Yang Hadir"]}<br>
+            <em>Contact:</em> ${row["Contact Person"]}
+          `;
+          ul.appendChild(li);
+        });
+      }
+    }
+
+    document.getElementById("searchBtn").addEventListener("click", performSearch);
+    document
+      .getElementById("search")
+      .addEventListener("keypress", function (e) {
+        if (e.key === "Enter") performSearch();
+      });
+  </script>
+</body>
+</html>
